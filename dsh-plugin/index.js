@@ -29,6 +29,7 @@ const DEFAULTS = {
   webDir: '',         // its files (the Godot web export); '' = web\ next to this file
   dataDir: '',        // the little home's record; '' = %APPDATA%\旅行的大肥鱼
   notesDir: '',       // the coffee-table notes; '' = Documents\旅行的大肥鱼\茶几纸条 (the installer writes the real one)
+  worldKeepsakesDir: '', // one-way read-only keepsake cards from Little World; '' = <dataDir>\world_keepsakes
   tripMinutes: 0,     // tests only: a trip lasts this many minutes (0 = 8 to 20 hours)
   pairCode: '',
   chatSessions: ['^onebot-private-', '^family-'],
@@ -56,9 +57,11 @@ export function apply(ctx, config = {}) {
   const places = readPlaces(logger)
   const reducer = new Reducer(options)
   let server = null
+  const resolvedDataDir = options.dataDir || path.join(process.env.APPDATA || os.homedir(), '旅行的大肥鱼')
   const home = new Home({
-    dataDir: options.dataDir || path.join(process.env.APPDATA || os.homedir(), '旅行的大肥鱼'),
+    dataDir: resolvedDataDir,
     notesDir: options.notesDir || path.join(os.homedir(), 'Documents', '旅行的大肥鱼', '茶几纸条'),
+    worldKeepsakesDir: options.worldKeepsakesDir,
     places,
     specialDays: options.specialDays || {},
     tripMinutes: Number(options.tripMinutes) || 0,

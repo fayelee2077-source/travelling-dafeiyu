@@ -129,11 +129,13 @@ func info() -> Dictionary:
 	return world.data.get("keepsakes", {})
 
 
-## Which keepsake area (wall, shelf, table, photo_wall, map_wall, pack, wardrobe) is at a world point, or "".
+## Which keepsake area (wall, shelf, table, photo_wall, map_wall, pack, wardrobe, world_box) is at a world point, or "".
 func hit(p: Vector2) -> String:
-	for k in ["pack", "wall", "shelf", "table", "photo_wall", "map_wall", "wardrobe"]:
+	for k in ["world_box", "pack", "wall", "shelf", "table", "photo_wall", "map_wall", "wardrobe"]:
 		var a: Array = info().get(k + "_rect", [])
 		if a.size() == 4 and Rect2(a[0], a[1], a[2], a[3]).has_point(p):
+			if k == "world_box" and travel.world_keepsakes().is_empty():
+				continue
 			if k == "map_wall" and travel.completed_long_trips() < 20:
 				continue
 			if k == "photo_wall" and travel.pinned_photo_trips().is_empty():
@@ -288,7 +290,8 @@ func _process(delta: float) -> void:
 		dirty = true
 	var cooking := companion != null and companion.visible and companion.at_spot == "cook" and not companion.is_busy_walking()
 	var reading := companion != null and companion.visible and companion.at_spot == "books" and not companion.is_busy_walking()
-	if are_fest_lanterns_on() or _active_fest_food() != "" or cooking or reading:
+	var stove_warm := not travel.active_stove_warm().is_empty()
+	if are_fest_lanterns_on() or _active_fest_food() != "" or cooking or reading or stove_warm:
 		dirty = true
 	if dirty:
 		queue_redraw()
@@ -321,6 +324,10 @@ func _draw() -> void:
 
 	# 0d) Destination-unlocked travel accessories displayed on/by the bedroom wardrobe
 	_draw_wardrobe_accessories(k)
+
+	# 0d2) Study-desk wooden letterbox ("远方信匣") when Little World keepsake cards have arrived
+	if not travel.world_keepsakes().is_empty():
+		_draw_world_letterbox(k)
 
 	# 0e) Year-end winter & traditional festival atmosphere + indoor living micro-details
 	_draw_festival_and_life(k, gplace)
@@ -643,6 +650,29 @@ func _draw_wardrobe_accessories(k: Dictionary) -> void:
 			draw_line(bp + Vector2(-1.5, 0.9), bp + Vector2(1.7, 0.9), Color(0.92, 0.55, 0.25), 0.8)
 
 
+func _draw_world_letterbox(k: Dictionary) -> void:
+	var ba: Array = k.get("world_box_at", [418, 399])
+	if ba.size() < 2:
+		return
+	var at := Vector2(float(ba[0]), float(ba[1]))
+	var cnt := mini(travel.world_keepsakes().size(), 3)
+	# Warm cedarwood letterbox shadow & base on the study desk
+	draw_circle(at + Vector2(0, 1.8), 6.2, Color(0.18, 0.12, 0.08, 0.24))
+	draw_rect(Rect2(at + Vector2(-6.2, -1.6), Vector2(12.4, 5.2)), Color(0.58, 0.39, 0.23))
+	draw_rect(Rect2(at + Vector2(-5.6, -2.6), Vector2(11.2, 2.0)), Color(0.46, 0.30, 0.18))
+	# Cream index cards peeking out of the box slot (1..3 stacked edges)
+	for i in cnt:
+		var off_x := (i - (cnt - 1) * 0.5) * 2.2
+		var card_pos := at + Vector2(off_x - 2.6, -4.5 + i * 0.35)
+		draw_rect(Rect2(card_pos, Vector2(5.2, 3.4)), Color(0.99, 0.97, 0.91))
+		draw_line(card_pos + Vector2(0.8, 1.1), card_pos + Vector2(4.2, 1.1), Color(0.42, 0.50, 0.62, 0.65), 0.55)
+	# Front wood lip + warm brass clasp + tiny coral wax seal
+	draw_rect(Rect2(at + Vector2(-6.2, -0.8), Vector2(12.4, 4.2)), Color(0.68, 0.47, 0.28))
+	draw_line(at + Vector2(-6.2, -0.8), at + Vector2(6.2, -0.8), Color(0.84, 0.64, 0.40), 0.75)
+	draw_rect(Rect2(at + Vector2(-1.3, 0.2), Vector2(2.6, 1.8)), Color(0.94, 0.76, 0.36))
+	draw_circle(at + Vector2(3.6, -2.8), 0.95, Color(0.86, 0.34, 0.30))
+
+
 func _draw_festival_and_life(k: Dictionary, gplace: String) -> void:
 	var fkind := _fest_kind()
 
@@ -757,7 +787,20 @@ func _draw_festival_and_life(k: Dictionary, gplace: String) -> void:
 				var spos := sc + Vector2(sin(_anim_clock * 2.4 + i * 1.9) * 1.5, -2.8 - ph * 6.0)
 				draw_circle(spos, 0.82 * (1.0 - ph * 0.45), Color(1, 1, 1, (1.0 - ph) * 0.56))
 
-	# E) Indoor living micro-details when she is actively cooking or reading inside!
+	# E) Indoor living micro-details when she is actively cooking, reading, or left a warm pot on the stove!
+	var actively_cooking := companion != null and companion.visible and not companion.is_busy_walking() and companion.at_spot == "cook"
+	var warm_pot := travel.active_stove_warm()
+	if not actively_cooking and not warm_pot.is_empty():
+		var st_w := STOVE_AT
+		draw_circle(st_w + Vector2(0, 1.2), 3.8, Color(0.20, 0.14, 0.10, 0.20))
+		draw_rect(Rect2(st_w + Vector2(-2.8, -2.2), Vector2(5.6, 3.3)), Color(0.92, 0.56, 0.30))
+		draw_line(st_w + Vector2(-3.5, -1.3), st_w + Vector2(3.5, -1.3), Color(0.42, 0.46, 0.54), 0.85)
+		draw_arc(st_w + Vector2(0, -2.2), 2.6, PI, TAU, 10, Color(0.97, 0.94, 0.86), 1.1)
+		draw_circle(st_w + Vector2(0, -3.4), 0.65, Color(0.90, 0.48, 0.22))
+		for i in 2:
+			var wph := fmod(_anim_clock * 0.52 + i * 0.5, 1.0)
+			var wpos := st_w + Vector2(sin(_anim_clock * 2.0 + i * 2.2) * 1.3, -4.2 - wph * 5.6)
+			draw_circle(wpos, 0.78 * (1.0 - wph * 0.45), Color(1.0, 0.99, 0.96, (1.0 - wph) * 0.42))
 	if companion != null and companion.visible and not companion.is_busy_walking():
 		if companion.at_spot == "cook":
 			var st := STOVE_AT
@@ -991,6 +1034,20 @@ func _rebuild() -> void:
 		var prect_arr: Array = k.get("pack_rect", [173, 579, 24, 19])
 		var prect := Rect2(float(prect_arr[0]), float(prect_arr[1]), float(prect_arr[2]), float(prect_arr[3]))
 		_labels.append([prect, _pack_caption()])
+
+	# 4b2) Study-desk Little World keepsake letterbox + lingering stove warmth hover labels
+	var wcards := travel.world_keepsakes()
+	if not wcards.is_empty():
+		var wba: Array = k.get("world_box_rect", [409, 391, 18, 15])
+		if wba.size() == 4:
+			var latest_card: Dictionary = wcards[0]
+			var wbrect := Rect2(float(wba[0]), float(wba[1]), float(wba[2]), float(wba[3]))
+			_labels.append([wbrect, "书桌「远方信匣」（收着 %d 张小世界字卡 · 最新：%s「%s」）· 点开翻看" % [
+				wcards.size(), str(latest_card.get("place", "小世界")), str(latest_card.get("title", ""))]])
+	var swarm := travel.active_stove_warm()
+	if not swarm.is_empty():
+		_labels.append([Rect2(STOVE_AT - Vector2(6.0, 6.0), Vector2(12.0, 10.0)),
+			"厨房灶台上还温着刚做好的%s，锅沿暖乎乎的" % str(swarm.get("dish", "家常热菜"))])
 
 	# 4c) Wardrobe unlocked travel accessories hover label
 	var unlocked := travel.unlocked_accessories()

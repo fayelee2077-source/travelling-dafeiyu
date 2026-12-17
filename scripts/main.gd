@@ -563,9 +563,14 @@ func _do_cmd(op: String, msg: Dictionary) -> String:
 			if res.is_empty():
 				return "unknown_activity"
 			var minutes := clampf(float(msg.get("minutes", 20)), 1.0, 240.0)
-			_chosen = {"spot": res["spot"], "name": res["name"], "until": Time.get_unix_time_from_system() + minutes * 60.0,
+			var now_u := Time.get_unix_time_from_system()
+			_chosen = {"spot": res["spot"], "name": res["name"], "until": now_u + minutes * 60.0,
 				"reason": str(msg.get("reason", "")).left(100), "souvenir": res["souvenir"],
 				"festive": str(res.get("festive", "")), "triggered": false}
+			var rname := str(res["name"])
+			if not travel.remote and (rname.contains("做饭") or rname.contains("汤圆") or rname.contains("饺子")):
+				var dname := "桂花甜汤圆" if rname.contains("汤圆") else ("热腾腾水饺" if rname.contains("饺子") else "家常热菜")
+				travel.data["stoveWarm"] = {"dish": dname, "at": now_u, "until": now_u + maxf(minutes * 60.0, 7200.0)}
 			Settings.log_line("home: she chose %s (%s) for %d min" % [res["name"], res["spot"], int(minutes)])
 			return ""
 		"enter":
@@ -980,7 +985,9 @@ func _process(delta: float) -> void:
 		Settings.album_after = 0.0
 		var af := "*" if Settings.album_filter in ["", "*"] else ("" if Settings.album_filter == "home" else Settings.album_filter)
 		_album.open({}, af, Settings.album_place if Settings.album_place != "" else "*")
-		if Settings.album_journal:
+		if Settings.album_world:
+			_album.set_world_mode(true)
+		elif Settings.album_journal:
 			_album.set_journal_mode(true)
 		elif Settings.album_back:
 			_album.turn_card()
@@ -1179,7 +1186,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				# a click on empty postcard wall / empty shelf opens the album, on the coffee table the magazines, on pack the pack panel
 				var hit := keepsakes.hit(world_p)
-				if hit == "pack":
+				if hit == "world_box":
+					_sound.play_sfx("chime_soft")
+					_album.open()
+					_album.set_world_mode(true)
+				elif hit == "pack":
 					_refresh_pack_panel()
 					_pack_panel.visible = true
 				elif hit == "wardrobe":

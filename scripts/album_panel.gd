@@ -17,15 +17,18 @@ var _pages: Array = []
 var _filter := "*"                   # "*" = all recipients, "" = kept for home, else recipient name
 var _place_filter := "*"             # "*" = all places, "park" = nearby strolls, else place_id
 var _i := 0
-var _journal_mode := false           # false = 明信片页, true = 旅途手账时间轴
+var _journal_mode := false           # true = 旅途手账时间轴
+var _world_mode := false             # true = 远方字卡（小世界留念信匣）
 var _j_comp := "*"                   # "*" = all, "__solo__" = solo, else companion name
 var _j_season := "*"                 # "*" = all, or spring/summer/autumn/winter
+var _w_kind := "*"                   # "*" = all kinds, or moment/dish/build/quote
 
 var _card := PostcardView.new()
 var _hint := Label.new()
 var _mode_box := HBoxContainer.new()
 var _btn_cards := Button.new()
 var _btn_journal := Button.new()
+var _btn_world := Button.new()
 var _filter_box := HBoxContainer.new()
 var _place_box := HFlowContainer.new()
 var _photo := TextureRect.new()
@@ -65,18 +68,24 @@ func _ready() -> void:
 	_label_style(_title, 30)
 	add_child(_title)
 
-	_filter_box.position = Vector2(490, 64)
-	_filter_box.add_theme_constant_override("separation", 6)
+	_filter_box.position = Vector2(436, 64)
+	_filter_box.add_theme_constant_override("separation", 5)
 	add_child(_filter_box)
 
-	_mode_box.position = Vector2(884, 62)
-	_mode_box.add_theme_constant_override("separation", 6)
-	for pair in [[_btn_cards, false], [_btn_journal, true]]:
+	_mode_box.position = Vector2(692, 62)
+	_mode_box.add_theme_constant_override("separation", 5)
+	for pair in [[_btn_cards, "cards"], [_btn_journal, "journal"], [_btn_world, "world"]]:
 		var b: Button = pair[0]
-		var jmode: bool = pair[1]
-		b.add_theme_font_size_override("font_size", 18)
+		var mkey: String = pair[1]
+		b.add_theme_font_size_override("font_size", 16)
 		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(func(): set_journal_mode(jmode))
+		b.pressed.connect(func():
+			if mkey == "world":
+				set_world_mode(true)
+			elif mkey == "journal":
+				set_journal_mode(true)
+			else:
+				set_journal_mode(false))
 		_mode_box.add_child(b)
 	add_child(_mode_box)
 
@@ -194,6 +203,7 @@ func open(trip: Dictionary = {}, initial_filter := "*", initial_place := "*") ->
 	_place_filter = initial_place if initial_place != "" else "*"
 	if not trip.is_empty():
 		_journal_mode = false
+		_world_mode = false
 	_rebuild_filters()
 	_apply_filter(trip)
 	travel.mark_seen()
@@ -203,6 +213,16 @@ func open(trip: Dictionary = {}, initial_filter := "*", initial_place := "*") ->
 
 func set_journal_mode(on: bool) -> void:
 	_journal_mode = on
+	if on or _world_mode:
+		_world_mode = false
+	_rebuild_filters()
+	_show()
+
+
+func set_world_mode(on: bool) -> void:
+	_world_mode = on
+	if on:
+		_journal_mode = false
 	_rebuild_filters()
 	_show()
 
@@ -222,8 +242,12 @@ func set_place_filter(pid: String) -> void:
 
 
 func _update_mode_buttons() -> void:
-	_btn_cards.text = ("• " if not _journal_mode else "") + "明信片页"
+	var cards_active := not _journal_mode and not _world_mode
+	var wk_cnt := travel.world_keepsakes().size() if travel != null else 0
+	var wk_suffix := (" %d" % wk_cnt) if wk_cnt > 0 else ""
+	_btn_cards.text = ("• " if cards_active else "") + "明信片页"
 	_btn_journal.text = ("• " if _journal_mode else "") + "✦ 旅途手账"
+	_btn_world.text = ("• " if _world_mode else "") + "✦ 远方字卡" + wk_suffix
 
 
 func _rebuild_filters() -> void:
@@ -232,6 +256,11 @@ func _rebuild_filters() -> void:
 		c.queue_free()
 	for c in _place_box.get_children():
 		c.queue_free()
+	if _world_mode:
+		_filter_box.visible = false
+		_place_box.visible = false
+		_rebuild_world_filters()
+		return
 	if _journal_mode:
 		_filter_box.visible = false
 		_place_box.visible = false
@@ -387,6 +416,14 @@ func _tex(name: String) -> Texture2D:
 
 func _show() -> void:
 	_update_mode_buttons()
+	if _world_mode:
+		for n in [_card, _hint, _photo_frame, _info, _souvenir, _prev, _next, _empty, _filter_box, _place_box]:
+			n.visible = false
+		_title.visible = true
+		_title.text = "书桌「远方信匣」 · 小世界字卡"
+		_journal_root.visible = true
+		_render_world_cards()
+		return
 	if _journal_mode:
 		for n in [_card, _hint, _photo_frame, _info, _souvenir, _prev, _next, _empty, _filter_box, _place_box]:
 			n.visible = false
@@ -654,11 +691,103 @@ func _render_journal() -> void:
 			var target_trip: Dictionary = t
 			jbtn.pressed.connect(func():
 				_journal_mode = false
+				_world_mode = false
 				_filter = "*"
 				_place_filter = "*"
 				_rebuild_filters()
 				_apply_filter(target_trip)
 				_show())
 			row.add_child(jbtn)
+
+		_j_list.add_child(panel)
+
+
+func _rebuild_world_filters() -> void:
+	for c in _j_filter_row.get_children():
+		c.queue_free()
+	var tabs := [
+		["*", "全部字卡"],
+		["moment", "日常片刻"],
+		["dish", "炉火食味"],
+		["build", "慢速共筑"],
+		["quote", "书屋摘句"],
+	]
+	for pair in tabs:
+		var kkey: String = pair[0]
+		var b := Button.new()
+		b.text = ("• " if _w_kind == kkey else "") + str(pair[1])
+		b.add_theme_font_size_override("font_size", 15)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(func():
+			_w_kind = kkey
+			_rebuild_world_filters()
+			_render_world_cards())
+		_j_filter_row.add_child(b)
+
+
+func _render_world_cards() -> void:
+	for c in _j_list.get_children():
+		c.queue_free()
+	var all_cards: Array = travel.world_keepsakes()
+	_j_summary.text = "从小世界单向邮筒寄回小家书桌信匣的留念字卡 · 共 %d 张（只读珍藏，不反向惊扰小世界）" % all_cards.size()
+
+	var matched: Array = []
+	for item in all_cards:
+		if not (item is Dictionary):
+			continue
+		if _w_kind != "*" and str(item.get("kind", "moment")) != _w_kind:
+			continue
+		matched.append(item)
+
+	if matched.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.custom_minimum_size = Vector2(1060, 180)
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.text = "书桌上的「远方信匣」目前安安静静的。\n等她在小世界里偶遇想留念的片刻，寄回来的字卡会收在这里。" if all_cards.is_empty() else "这一类里还没有寄回的字卡。"
+		_label_style(empty_lbl, 21)
+		_j_list.add_child(empty_lbl)
+		return
+
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color(0.992, 0.978, 0.938)
+	card_style.border_color = Color(0.76, 0.65, 0.50)
+	card_style.set_border_width_all(1)
+	card_style.border_width_left = 4
+	card_style.set_corner_radius_all(6)
+	card_style.content_margin_left = 16
+	card_style.content_margin_right = 16
+	card_style.content_margin_top = 12
+	card_style.content_margin_bottom = 12
+
+	for c in matched:
+		var panel := PanelContainer.new()
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.add_theme_stylebox_override("panel", card_style)
+
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 6)
+		panel.add_child(col)
+
+		var kind_key := str(c.get("kind", "moment"))
+		var kind_lbl := str(c.get("kindLabel", Travel.WORLD_CARD_KINDS.get(kind_key, "日常片刻")))
+		var head := Label.new()
+		head.text = "✦ %s　｜　%s · 小世界·%s · [%s]" % [
+			str(c.get("title", "远方小记")),
+			str(c.get("date", "")),
+			str(c.get("place", "小世界")),
+			kind_lbl,
+		]
+		head.add_theme_font_size_override("font_size", 19)
+		head.add_theme_color_override("font_color", Color(0.26, 0.19, 0.16))
+		col.add_child(head)
+
+		var body := Label.new()
+		body.text = str(c.get("text", ""))
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_theme_font_size_override("font_size", 17)
+		body.add_theme_color_override("font_color", Color(0.32, 0.27, 0.24))
+		col.add_child(body)
 
 		_j_list.add_child(panel)

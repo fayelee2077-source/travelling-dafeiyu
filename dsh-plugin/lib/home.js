@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Notes, dayText } from './notes.js'
+import { WorldKeepsakes } from './world_keepsakes.js'
 
 const HOURS = [8, 20]
 const SHORT_HOURS = [1.5, 2.5]
@@ -20,7 +21,7 @@ export const MAX_PACK = 2
 // wishlist: [{place, name, reason, addedAt}]
 // pack: ['satchel' | 'flask' | 'umbrella' | 'lantern'] (up to 2 items packed in the hallway basket before a trip)
 const EMPTY = () => ({
-  trips: [], drawer: [], gifts: [], wishlist: [], pack: [], table_gift: null,
+  trips: [], drawer: [], gifts: [], wishlist: [], pack: [], table_gift: null, stoveWarm: null,
   last_return: null, afterglowUntil: 0, rainyStrollAt: 0, weatherNote: null, last_wish_fulfilled: null,
   todayWeather: '', todayWeatherDate: '', outfitManualDate: '',
   magazine: '', magazine_new: false, unseen: 0, inside: false,
@@ -642,7 +643,7 @@ export function tripWeather(placeId, season, rand = 0, homeWeather = '') {
 }
 
 export class Home {
-  constructor({ dataDir, notesDir = '', places = {}, specialDays = {}, tripMinutes = 0, logger = console, onChange = () => {},
+  constructor({ dataDir, notesDir = '', worldKeepsakesDir = '', places = {}, specialDays = {}, tripMinutes = 0, logger = console, onChange = () => {},
     now = () => Date.now() / 1000, random = Math.random }) {
     this.file = path.join(dataDir, FILE)
     this.places = places
@@ -670,6 +671,11 @@ export class Home {
     this.notes = new Notes(notesDir, this)
     this.notes.syncReplies()
     this.notesSeen = JSON.stringify(this.notes.state())
+    const wkDir = worldKeepsakesDir === false
+      ? ''
+      : (worldKeepsakesDir || (dataDir ? path.join(dataDir, 'world_keepsakes') : ''))
+    this.worldKeepsakes = new WorldKeepsakes(wkDir)
+    this.worldKeepsakesSeen = this.worldKeepsakes.fingerprint()
   }
 
   get fresh() { return !this.data.seeded }
@@ -737,13 +743,19 @@ export class Home {
     }
     const view = this.view()
     this.notesSeen = JSON.stringify(view.notes)
+    this.worldKeepsakesSeen = this.worldKeepsakes.fingerprint()
     this.onChange(view)
   }
 
   view() {
     this.todayWeatherInfo()
     const { notes_read, activities, wall_slots, ...rest } = this.data
-    return { ...rest, notes: this.notes.state() }
+    return {
+      ...rest,
+      notes: this.notes.state(),
+      world_keepsakes: this.worldKeepsakes.list(60),
+      world_keepsakes_count: this.worldKeepsakes.count(),
+    }
   }
 
   tick() {
@@ -771,11 +783,17 @@ export class Home {
       this.data.table_gift = null
       changed = true
     }
+    if (this.data.stoveWarm && now >= this.data.stoveWarm.until) {
+      this.data.stoveWarm = null
+      changed = true
+    }
     this.ticks = (this.ticks ?? 0) + 1
     if (this.ticks % 5 === 0 && this.notes.syncReplies()) changed = true
     const notes = this.ticks % 5 === 0 ? JSON.stringify(this.notes.state()) : this.notesSeen
-    if (notes !== this.notesSeen) {
+    const wkFp = this.ticks % 5 === 0 ? this.worldKeepsakes.fingerprint() : this.worldKeepsakesSeen
+    if (notes !== this.notesSeen || wkFp !== this.worldKeepsakesSeen) {
       this.notesSeen = notes
+      this.worldKeepsakesSeen = wkFp
       if (!changed) this.onChange(this.view())
     }
     if (changed) this.changed()
@@ -793,7 +811,12 @@ export class Home {
         const name = this.#activity(String(msg.activity ?? ''))
         if (!name) return 'unknown_activity'
         const minutes = Math.min(Math.max(Number(msg.minutes) || 20, 1), 240)
-        d.chosen = { name, until: this.now() + minutes * 60, reason: String(msg.reason ?? '').slice(0, 100) }
+        const now = this.now()
+        d.chosen = { name, until: now + minutes * 60, reason: String(msg.reason ?? '').slice(0, 100) }
+        if (/做饭|汤圆|饺子/.test(name)) {
+          const dish = name.includes('汤圆') ? '桂花甜汤圆' : (name.includes('饺子') ? '热腾腾水饺' : '家常热菜')
+          d.stoveWarm = { dish, at: now, until: now + Math.max(minutes * 60, 2 * 3600) }
+        }
         break
       }
       case 'enter':
@@ -1132,6 +1155,13 @@ export class Home {
       gifts: this.#giftLabels(),
       last_gift: Array.isArray(d.gifts) && d.gifts.length ? d.gifts.at(-1) : null,
       table_gift: d.table_gift && now < d.table_gift.until ? d.table_gift : null,
+      stove_warm: d.stoveWarm && now < d.stoveWarm.until ? {
+        dish: d.stoveWarm.dish,
+        until: d.stoveWarm.until,
+        minutes_left: Math.max(1, Math.ceil((d.stoveWarm.until - now) / 60)),
+      } : null,
+      world_keepsakes: this.worldKeepsakes.list(60),
+      world_keepsakes_count: this.worldKeepsakes.count(),
       away: null, magazine: null, doing: null, activities: this.#allActivities(),
       outfit: OUTFITS[d.outfit] ?? OUTFITS.maid, outfits: Object.values(OUTFITS),
       pack: (d.pack ?? []).map((id) => PACK_ITEMS[id]).filter(Boolean).map((it) => ({
@@ -1612,6 +1642,8 @@ export class Home {
       companions,
       matched: filtered.length,
       entries,
+      world_keepsakes_count: this.worldKeepsakes.count(),
+      world_keepsakes: this.worldKeepsakes.list(maxItems),
     }
   }
 }

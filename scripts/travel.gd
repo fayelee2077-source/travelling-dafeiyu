@@ -106,10 +106,19 @@ const SOUVENIR_DO := {
 	"altay": "摇白桦木小雪橇", "luoyang": "点亮牡丹小宫灯",
 }
 
+const WORLD_CARD_KINDS := {
+	"moment": "日常片刻",
+	"dish": "炉火食味",
+	"build": "慢速共筑",
+	"quote": "书屋摘句",
+}
+
 var places: Dictionary = {}          # id -> {name, en, short, postcard, postcard_summer?, photos, souvenir, ...}
 var data := {"trips": [], "drawer": [], "wishlist": [], "pack": [], "last_return": null, "afterglowUntil": 0.0,
 	"weatherNote": null, "last_wish_fulfilled": null, "todayWeather": "", "magazine": "", "magazine_new": false,
-	"unseen": 0, "inside": false, "notes_read": {}, "note_left": 0.0, "outfit": "maid", "gifts": [], "table_gift": null}
+	"unseen": 0, "inside": false, "notes_read": {}, "note_left": 0.0, "outfit": "maid", "gifts": [], "table_gift": null,
+	"stoveWarm": null, "world_keepsakes": []}
+var _wk_fp := ""
 var remote := false                  # the plugin keeps the record (data["kept_by_plugin"] in the saved copy)
 var notes_state := {}                # remote: {unread, on_table} of the coffee-table notes
 var leaving := ""                    # place she is walking to the gate for
@@ -148,6 +157,7 @@ func _ready() -> void:
 		data["magazine"] = Settings.test_magazine
 	if Settings.test_pack != "":
 		data["pack"] = clean_pack(Settings.test_pack.split(",", false))
+	_sync_local_world_keepsakes(true)
 	if Settings.travel_now != "":
 		go(Settings.travel_now, Settings.travel_message, Settings.trip_minutes * 60.0, Settings.travel_to)
 
@@ -293,9 +303,11 @@ func apply_remote(d: Dictionary) -> void:
 	var was_inside := is_inside()
 	remote = true
 	_got_remote = true
-	for k in ["trips", "drawer", "wishlist", "pack", "last_return", "afterglowUntil", "weatherNote", "last_wish_fulfilled", "todayWeather", "magazine", "magazine_new", "unseen", "inside", "note_left", "chosen", "outfit", "gifts", "table_gift"]:
+	for k in ["trips", "drawer", "wishlist", "pack", "last_return", "afterglowUntil", "weatherNote", "last_wish_fulfilled", "todayWeather", "magazine", "magazine_new", "unseen", "inside", "note_left", "chosen", "outfit", "gifts", "table_gift", "stoveWarm", "world_keepsakes"]:
 		if d.has(k):
 			data[k] = d[k]
+	if not (data.get("world_keepsakes") is Array):
+		data["world_keepsakes"] = []
 	if not (data.get("gifts") is Array):
 		data["gifts"] = []
 	if not (data.get("drawer") is Array):
@@ -537,6 +549,107 @@ func active_table_gift() -> Dictionary:
 	return {}
 
 
+func active_stove_warm() -> Dictionary:
+	var sw = data.get("stoveWarm")
+	if sw is Dictionary and _now() < float(sw.get("until", 0.0)) and str(sw.get("dish", "")) != "":
+		return sw
+	return {}
+
+
+func world_keepsakes() -> Array:
+	var raw = data.get("world_keepsakes", [])
+	return raw if raw is Array else []
+
+
+static func _clean_card_str(raw, max_len: int) -> String:
+	var s := str(raw if raw != null else "").strip_edges()
+	var tag_re := RegEx.new()
+	tag_re.compile("<[^>]{1,80}>|\\[(?:\\/?(?:INST|SYS|SYSTEM|PROMPT|IGNORE)[^\\]]*)\\]")
+	s = tag_re.sub(s, "", true)
+	s = s.replace("\r", " ").replace("\n", " ").strip_edges()
+	return s.left(max_len)
+
+
+func _world_keepsakes_dir() -> String:
+	if Settings.world_keepsakes_dir != "":
+		return Settings.world_keepsakes_dir
+	if not Settings.travel_save or OS.has_feature("web"):
+		return ""
+	var appdata := OS.get_environment("APPDATA")
+	if appdata == "":
+		return ""
+	return appdata.path_join("旅行的大肥鱼").path_join("world_keepsakes")
+
+
+func _sync_local_world_keepsakes(quiet := false) -> bool:
+	if remote:
+		return false
+	var dir_path := _world_keepsakes_dir()
+	if dir_path == "" or not DirAccess.dir_exists_absolute(dir_path):
+		return false
+	var files := DirAccess.get_files_at(dir_path)
+	var entries := []
+	for fname in files:
+		if fname.get_extension().to_lower() != "json" or fname.contains(".."):
+			continue
+		var full := dir_path.path_join(fname)
+		var f := FileAccess.open(full, FileAccess.READ)
+		if f == null:
+			continue
+		var sz := f.get_length()
+		f.close()
+		if sz <= 2 or sz > 8192:
+			continue
+		var mt := FileAccess.get_modified_time(full)
+		entries.append({"name": fname, "full": full, "mtime": mt, "size": sz})
+	entries.sort_custom(func(a, b): return a["mtime"] > b["mtime"])
+	if entries.size() > 120:
+		entries = entries.slice(0, 120)
+	var fp_parts := PackedStringArray()
+	for e in entries:
+		fp_parts.append("%s:%d:%d" % [str(e["name"]), int(e["mtime"]), int(e["size"])])
+	var fp := "|".join(fp_parts)
+	if fp == _wk_fp:
+		return false
+	_wk_fp = fp
+	var cards := []
+	var seen_ids := {}
+	for e in entries:
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(str(e["full"])))
+		if not (parsed is Dictionary):
+			continue
+		var txt := _clean_card_str(parsed.get("text", ""), 120)
+		if txt == "":
+			continue
+		var k := _clean_card_str(parsed.get("kind", "moment"), 16).to_lower()
+		if not WORLD_CARD_KINDS.has(k):
+			k = "moment"
+		var pl := _clean_card_str(parsed.get("place", "小世界"), 20)
+		if pl == "":
+			pl = "小世界"
+		var ttl := _clean_card_str(parsed.get("title", ""), 36)
+		if ttl == "":
+			ttl = "%s·%s" % [pl, str(WORLD_CARD_KINDS[k])]
+		var at_val := float(parsed.get("at", e["mtime"]))
+		var dt := _clean_card_str(parsed.get("date", ""), 16)
+		if dt == "":
+			dt = day_text(at_val)
+		var cid := _clean_card_str(parsed.get("id", str(e["name"]).get_basename()), 64)
+		if seen_ids.has(cid):
+			continue
+		seen_ids[cid] = true
+		cards.append({
+			"id": cid, "at": at_val, "date": dt, "place": pl,
+			"kind": k, "kindLabel": str(WORLD_CARD_KINDS[k]),
+			"title": ttl, "text": txt,
+		})
+	cards.sort_custom(func(a, b): return float(a["at"]) > float(b["at"]))
+	data["world_keepsakes"] = cards.slice(0, 60)
+	if not quiet:
+		changed.emit()
+	return true
+
+
 func gift_labels() -> Array:
 	var gifts: Array = data.get("gifts", []) if data.get("gifts") is Array else []
 	var recent := gifts.slice(maxi(gifts.size() - 8, 0))
@@ -751,8 +864,13 @@ func _process(delta: float) -> void:
 		return
 	_check = 1.0
 	var now := _now()
+	_sync_local_world_keepsakes(false)
 	if data.get("table_gift") is Dictionary and now >= float(data["table_gift"].get("until", 0.0)):
 		data["table_gift"] = null
+		_store()
+		changed.emit()
+	if data.get("stoveWarm") is Dictionary and now >= float(data["stoveWarm"].get("until", 0.0)):
+		data["stoveWarm"] = null
 		_store()
 		changed.emit()
 	var a := away()
