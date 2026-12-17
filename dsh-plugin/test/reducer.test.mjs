@@ -57,7 +57,18 @@ test('waiting outranks chatting outranks working', () => {
   assert.equal(reducer.current().state, 'waiting')
 })
 
-test('subagents are ignored', () => {
+test('subagents are ignored unless matched as a family chat session', () => {
   const { reducer } = setup()
   assert.deepEqual(reducer.handle({ header: { id: 's', origin: 'subagent' } }, ev('turn/start')), [])
+  assert.equal(reducer.current().state, 'idle')
+
+  const fam = { header: { id: 'family-dm-dudu-mama-1', origin: 'subagent' } }
+  const out = [
+    ...reducer.handle(fam, ev('turn/start')),
+    ...reducer.handle(fam, ev('user/message', { content: [{ type: 'text', text: 'SECRET-FAMILY-MSG' }] })),
+    ...reducer.handle(fam, ev('assistant/message', { message: { content: [{ type: 'text', text: 'SECRET-REPLY' }] } })),
+  ]
+  assert.equal(reducer.current().state, 'chatting')
+  assert.ok(!JSON.stringify(out).includes('SECRET'))
+  assert.deepEqual(out.filter((m) => m.t === 'chat').map((m) => m.dir), ['in', 'out'])
 })

@@ -72,9 +72,9 @@
    "xuexiang_photo_2.png"
   ],
   "notes": {
-   "spring": "屋檐的厚雪化出冰溜子，滴答滴答落在木阶上",
-   "summer": "林子里的木屋收起了厚雪，夜里风还是很凉",
-   "autumn": "松林先黄了一层，木屋烟囱早早升起了白烟",
+   "spring": "山谷刚下过春雨，化雪后的原木屋檐滴着水珠",
+   "summer": "林子里的细雨洗绿了松针，木屋收起了厚雪，夜风很凉",
+   "autumn": "秋雨刚停，松林先黄了一层，木屋烟囱早早升起白烟",
    "winter": "屋顶的雪厚得像白蘑菇，红灯笼把雪照成暖橙色"
   },
   "souvenir_do": "点亮雪屋小摆件"
@@ -199,6 +199,7 @@
    "chengdu_photo_1.png",
    "chengdu_photo_2.png"
   ],
+  "indoor": true,
   "notes": {
    "spring": "竹叶间漏下碎阳光，盖碗茶的盖子轻轻磕出清脆响声",
    "summer": "高高的翠竹挡住了暑气，竹椅坐上去凉快又踏实",
@@ -222,5 +223,254 @@
    "winter": "清冷的夕光落在金色沙脊上，一弯泉水安安静静映着天"
   },
   "souvenir_do": "摇驼铃"
+ },
+ "harbin": {
+  "name": "哈尔滨·冰雪大世界",
+  "short": "哈尔滨",
+  "souvenir": "冰灯城堡摆件",
+  "photos": [
+   "harbin_photo_1.png",
+   "harbin_photo_2.png"
+  ],
+  "seasons": [
+   "winter"
+  ],
+  "notes": {
+   "winter": "透明的大冰块里透出蓝紫和暖粉的彩灯，整座冰城堡亮得像童话一样"
+  },
+  "souvenir_do": "点亮冰灯城堡"
+ },
+ "changbaishan": {
+  "name": "长白山",
+  "short": "长白山",
+  "souvenir": "温泉鸡蛋小竹篮",
+  "photos": [
+   "changbaishan_photo_1.png",
+   "changbaishan_photo_2.png"
+  ],
+  "seasons": [
+   "winter"
+  ],
+  "notes": {
+   "winter": "厚厚的白雪围着冒热气的天然温泉池，松枝挂满雾凇，剥一颗温泉蛋暖手刚刚好"
+  },
+  "souvenir_do": "剥长白山温泉蛋"
+ },
+ "mohe": {
+  "name": "漠河·北极村",
+  "short": "漠河",
+  "souvenir": "极光水晶球",
+  "photos": [
+   "mohe_photo_1.png",
+   "mohe_photo_2.png"
+  ],
+  "seasons": [
+   "winter"
+  ],
+  "hours": [
+   6,
+   12
+  ],
+  "notes": {
+   "winter": "零下几十度的夜空飘起绿紫色的极光带，清晨泼一瓢热水在日出里化成金色冰雾弧线"
+  },
+  "souvenir_do": "摇极光水晶球"
+ },
+ "qingdao": {
+  "name": "青岛·栈桥海边",
+  "short": "青岛",
+  "souvenir": "海螺风铃",
+  "photos": [
+   "qingdao_photo_1.png",
+   "qingdao_photo_2.png"
+  ],
+  "seasons": [
+   "summer"
+  ],
+  "notes": {
+   "summer": "长长的栈桥伸进蓝海里，回澜阁顶着海风，岸边红瓦绿树间全是清凉的海浪声"
+  },
+  "souvenir_do": "听海螺风铃"
+ },
+ "sailimu": {
+  "name": "新疆·赛里木湖",
+  "short": "赛里木湖",
+  "souvenir": "小天鹅木雕",
+  "photos": [
+   "sailimu_photo_1.png",
+   "sailimu_photo_2.png"
+  ],
+  "notes": {
+   "spring": "湖冰刚化开一角，天山雪顶映在宝石蓝的水里，草甸冒出了嫩芽",
+   "summer": "湖畔开满了金黄的小野花，赛里木湖蓝得像一块透亮的大蓝宝石",
+   "autumn": "秋风把湖岸草坡吹成浅金色，远处的雪峰在蓝天下格外清晰",
+   "winter": "整片高山湖安静地结了蓝冰，岸边白雪连着远处的天山雪岭"
+  },
+  "souvenir_do": "摸小天鹅木雕"
+ },
+ "huaniaodao": {
+  "name": "舟山·花鸟岛灯塔",
+  "short": "花鸟岛",
+  "souvenir": "迷你小灯塔摆件",
+  "photos": [
+   "huaniaodao_photo_1.png",
+   "huaniaodao_photo_2.png"
+  ],
+  "notes": {
+   "spring": "海岛的春雾轻轻散开，海角上的黑白老灯塔守着一整片蓝海",
+   "summer": "白色海边小路旁开满了蓝紫绣球花，傍晚灯塔亮起了暖黄的光",
+   "autumn": "秋天的海风清清爽爽，站在海角回望，海水蓝得没有一丝杂色",
+   "winter": "冬日海岛格外安静，海浪拍着礁石，老灯塔的灯光在暮色里很暖"
+  },
+  "souvenir_do": "点亮迷你小灯塔"
+ },
+ "otaru": {
+  "name": "北海道·小樽运河",
+  "short": "小樽",
+  "souvenir": "小樽玻璃小企鹅",
+  "photos": [
+   "otaru_photo_1.png",
+   "otaru_photo_2.png"
+  ],
+  "seasons": [
+   "winter"
+  ],
+  "notes": {
+   "winter": "覆满白雪的运河岸边亮起一排暖黄煤气灯，灯影在静静的水面上晃动"
+  },
+  "souvenir_do": "看玻璃小企鹅"
+ },
+ "jingdezhen": {
+  "name": "景德镇·古窑瓷坊",
+  "short": "景德镇",
+  "souvenir": "手绘青花小茶杯",
+  "photos": [
+   "jingdezhen_photo_1.png",
+   "jingdezhen_photo_2.png"
+  ],
+  "indoor": true,
+  "notes": {
+   "spring": "花窗外落着江南春雨，木架上的青花小碗泛着温润的白瓷光",
+   "summer": "屋外竹影摇晃，瓷坊里却阴凉安静，刚画好的钴蓝花纹清清爽爽",
+   "autumn": "秋阳斜斜照进木格窗，一排排素坯和青花瓶安安静静等入窑",
+   "winter": "外头风冷，古窑瓷坊里暖烘烘的，捧着温热的青花小杯就不想撒手"
+  },
+  "souvenir_do": "用青花杯喝茶"
+ },
+ "lhasa": {
+  "name": "拉萨·布达拉宫",
+  "short": "拉萨",
+  "souvenir": "彩绘小牦牛",
+  "photos": [
+   "lhasa_photo_1.png",
+   "lhasa_photo_2.png"
+  ],
+  "notes": {
+   "spring": "高原的天蓝得像洗过一样，红白相间的宫墙在春阳下格外耀眼",
+   "summer": "日光城的阳光暖融融的，云朵低得像伸手就能碰到，风却清清爽爽",
+   "autumn": "金黄的杨树叶映着白墙红檐，远处的雪山在澄澈蓝天下清晰极了",
+   "winter": "冬日拉萨的太阳晒得身上暖洋洋的，广场上的水池静静映着整座宫殿"
+  },
+  "souvenir_do": "摸彩绘小牦牛"
+ },
+ "chongqing": {
+  "name": "重庆·洪崖洞江畔",
+  "short": "重庆",
+  "souvenir": "迷你鸳鸯小铜锅",
+  "photos": [
+   "chongqing_photo_1.png",
+   "chongqing_photo_2.png"
+  ],
+  "notes": {
+   "spring": "晚风从嘉陵江面吹过来，层层叠叠的吊脚楼灯火把春夜照得暖哄哄的",
+   "summer": "江边夜风吹散了热气，吊脚楼金橙色的灯影在水波里一晃一晃",
+   "autumn": "山城秋夜下过一阵细雨，石阶亮晶晶的，江对岸全是暖融融的万家灯火",
+   "winter": "江雾轻轻拢着半山腰的暖黄灯火，空气里飘着热腾腾的牛油红汤香气"
+  },
+  "souvenir_do": "看迷你小铜锅"
+ },
+ "sanya": {
+  "name": "三亚·椰林海湾",
+  "short": "三亚",
+  "souvenir": "椰壳小海豚",
+  "photos": [
+   "sanya_photo_1.png",
+   "sanya_photo_2.png"
+  ],
+  "notes": {
+   "spring": "弯弯的椰树影落在白沙滩上，浅海像一块透亮的薄荷绿玻璃",
+   "summer": "晴空下的大海蓝得发亮，白浪花一圈圈漫上细软的沙滩，椰风清爽",
+   "autumn": "傍晚的椰林吹着软软的海风，天边的晚霞把海湾染成了蜜桃粉橙色",
+   "winter": "北方在飘雪的时候，这边的阳光还晒得沙滩暖洋洋，海水清澈又温和"
+  },
+  "souvenir_do": "摸椰壳小海豚"
+ },
+ "kyoto": {
+  "name": "京都·岚山渡月桥",
+  "short": "京都",
+  "souvenir": "京都红叶不倒翁",
+  "photos": [
+   "kyoto_photo_1.png",
+   "kyoto_photo_2.png"
+  ],
+  "notes": {
+   "spring": "岚山脚下的桂川水绿盈盈的，渡月桥边飘过几瓣淡粉色的春樱",
+   "summer": "满山苍翠的枫林与竹影倒映在清溪里，木桥上的风带着山水的凉意",
+   "autumn": "整座岚山染满了层层叠叠的红枫与金叶，渡月桥横在清亮的秋水之上",
+   "winter": "薄雪轻轻落在渡月桥的木栏杆上，远山安静得像一幅淡雅的水彩画"
+  },
+  "souvenir_do": "推红叶不倒翁"
+ },
+ "altay": {
+  "name": "阿勒泰·禾木雪村",
+  "short": "阿勒泰",
+  "souvenir": "白桦木小雪橇",
+  "photos": [
+   "altay_photo_1.png",
+   "altay_photo_2.png"
+  ],
+  "seasons": [
+   "winter"
+  ],
+  "notes": {
+   "winter": "金粉色的晨光洒在挂霜的白桦林上，图瓦小木屋升起一缕暖融融的炊烟"
+  },
+  "souvenir_do": "摇白桦木小雪橇"
+ },
+ "luoyang": {
+  "name": "洛阳·应天门",
+  "short": "洛阳",
+  "souvenir": "洛阳牡丹小宫灯",
+  "photos": [
+   "luoyang_photo_1.png",
+   "luoyang_photo_2.png"
+  ],
+  "notes": {
+   "spring": "应天门前的洛阳牡丹开得正盛，华灯初上时整座盛唐楼阁亮成一片暖金",
+   "summer": "夏夜的晚风吹过宽阔的御道，璀璨的阙楼灯火映在干净的石板上",
+   "autumn": "秋夜微凉，重檐飞翘的城楼披着金色灯光，像走进了一卷盛唐夜色",
+   "winter": "薄霜落在莲花柱灯旁，亮满暖黄灯火的应天门把冬夜照得格外温和"
+  },
+  "souvenir_do": "点亮牡丹小宫灯"
+ },
+ "park": {
+  "name": "附近公园",
+  "short": "公园",
+  "souvenir": "",
+  "photos": [
+   "park_photo_1.png",
+   "park_photo_2.png"
+  ],
+  "short_trip": true,
+  "hours": [
+   1.5,
+   2.5
+  ],
+  "notes": {
+   "spring": "小湖边的樱花树正落着粉白花瓣，长椅上晒得暖洋洋的",
+   "summer": "树荫把石板小路遮得凉快极了，草丛里藏着小小的四叶草",
+   "autumn": "金黄的银杏叶铺满了湖边步道，踩上去沙沙作响",
+   "winter": "冬日阳光照在安静的小湖面上，松树下掉了好几颗小松果"
+  }
  }
 }

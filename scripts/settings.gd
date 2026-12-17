@@ -55,9 +55,13 @@ var travel_save := true         # keep trips in user://travel.json (off for test
 var travel_seed := ""           # tests: start with these trips done, e.g. "hangzhou,xiamen:妈妈" (not saved)
 var album_after := 0.0          # tests: open the travel album after this many seconds
 var album_back := false         # tests: and turn its postcard over
+var album_journal := false      # tests: open the album directly in 《旅途手账》 timeline view
 var album_filter := ""          # tests: filter album by recipient ("*" = all, "" = kept, or name)
+var album_place := ""           # tests: filter album by place id (e.g. "xuexiang" or "park")
 var test_souvenir := ""         # tests: trigger a souvenir interaction after 0.8s (e.g. "hangzhou,xiamen")
+var test_gift := ""             # tests: gift a souvenir at start, e.g. "hangzhou:妈妈:趁热喝"
 var test_magazine := ""         # tests: a travel magazine on the coffee table (not saved)
+var test_pack := ""             # tests: hallway pack items at start, e.g. "satchel,lantern" (not saved)
 var inside := ""                # tests: "on" / "off" = she is / is not in the little home (not saved)
 var notes_dir := ""             # tests: another coffee-table notes folder ("" = 文档\旅行的大肥鱼\茶几纸条)
 var hover_at := Vector2(-1, -1) # tests: act as if the mouse were on this world point (screenshots of the labels)
@@ -143,9 +147,13 @@ func _init() -> void:
 			"travel-seed": travel_seed = val
 			"album-after": album_after = val.to_float()
 			"album-back": album_back = true
+			"album-journal": album_journal = true
 			"album-filter": album_filter = val
+			"album-place": album_place = val
 			"use-souvenir": test_souvenir = val
+			"test-gift": test_gift = val
 			"magazine": test_magazine = val
+			"test-pack": test_pack = val
 			"inside": inside = val
 			"notes-dir": notes_dir = val
 			"bundled-font": bundled_font = true
@@ -163,10 +171,10 @@ func _init() -> void:
 				if xy.size() == 2:
 					camera_at = Vector2(xy[0].to_float(), xy[1].to_float())
 	# test runs that show her doing something have her in the little home (she decides that herself otherwise)
-	if inside == "" and (travel_now != "" or travel_seed != "" or test_magazine != "" or force_state != ""
-			or force_spot != "" or not tour.is_empty()):
+	if inside == "" and (travel_now != "" or travel_seed != "" or test_gift != "" or test_magazine != "" or test_pack != ""
+			or force_state != "" or force_spot != "" or not tour.is_empty()):
 		inside = "on"
-	if travel_now != "" or travel_seed != "" or test_magazine != "" or inside != "":
+	if travel_now != "" or travel_seed != "" or test_gift != "" or test_magazine != "" or test_pack != "" or inside != "":
 		travel_save = false
 	zoom = clampi(zoom, 3, 5)
 	if not BODY_SCALES.has(body_scale):

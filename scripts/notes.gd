@@ -62,10 +62,14 @@ func unread() -> Array:
 func take() -> Array:
 	var out := []
 	for n in unread().slice(0, PER_LOOK):
-		var text := _text(dir.path_join(n["file"]))
+		var raw := _text(dir.path_join(n["file"]))
+		var parsed := _parse_to_header(raw)
 		var name: String = n["file"].get_basename()
-		out.append({"from": name.get_slice("_", 0) if name.get_slice("_", 0) != "" else name,
-			"day": Travel.day_text(float(n["time"])), "text": text})
+		var item := {"from": name.get_slice("_", 0) if name.get_slice("_", 0) != "" else name,
+			"day": Travel.day_text(float(n["time"])), "text": str(parsed["body"])}
+		if str(parsed["to"]) != "":
+			item["to"] = str(parsed["to"])
+		out.append(item)
 		travel.data["notes_read"][n["file"]] = n["time"]
 	if not out.is_empty():
 		Settings.log_line("notes: she read %d" % out.size())
@@ -74,8 +78,23 @@ func take() -> Array:
 	return out
 
 
-## She leaves a note on the table. False if it could not be written.
-func write(text: String) -> bool:
+static func _parse_to_header(s: String) -> Dictionary:
+	var trimmed := s.strip_edges()
+	if (trimmed.begins_with("[") and trimmed.contains("]")) or (trimmed.begins_with("【") and trimmed.contains("】")):
+		var close_ch := "]" if trimmed.begins_with("[") else "】"
+		var idx := trimmed.find(close_ch)
+		if idx > 1 and idx <= 24:
+			var head := trimmed.substr(1, idx - 1).strip_edges()
+			if head.begins_with("给") or head.begins_with("致"):
+				var who := Travel.clean_to(head)
+				var rest := trimmed.substr(idx + 1).strip_edges()
+				if who != "" and rest != "":
+					return {"to": who, "body": rest}
+	return {"to": "", "body": trimmed}
+
+
+## She leaves a note on the table (optionally addressed to a family member via [给XX]). False if it could not be written.
+func write(text: String, to_raw := "") -> bool:
 	if dir == "" or travel.remote:
 		return false
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -89,7 +108,8 @@ func write(text: String) -> bool:
 	var f := FileAccess.open(dir.path_join(file), FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(text)
+	var to_who := Travel.clean_to(to_raw)
+	f.store_string(("[给%s] %s" % [to_who, text]) if to_who != "" else text)
 	f.close()
 	travel.data["notes_read"][file] = FileAccess.get_modified_time(dir.path_join(file))
 	travel.data["note_left"] = Time.get_unix_time_from_system()

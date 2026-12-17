@@ -252,6 +252,27 @@ def chime_soft():
     return normalize(x, 0.40)
 
 
+def wind_chime():
+    """Qingdao seashell wind chime: breezy high pentatonic shell/glass clinks (2.6 s)."""
+    r = random.Random(77)
+    n = int(2.6 * SR)
+    breeze = highpass(lowpass([r.uniform(-1, 1) for _ in range(n)], 2800), 700)
+    x = [b * 0.07 * math.sin(math.pi * min(1.0, i / n)) ** 1.3 for i, b in enumerate(breeze)]
+    hits = [(0.06, 1318.5, 0.75), (0.24, 1568.0, 0.85), (0.48, 1760.0, 0.70),
+            (0.78, 2093.0, 0.90), (1.12, 1568.0, 0.65), (1.46, 2349.3, 0.72), (1.82, 1760.0, 0.55)]
+    for t0, f, vel in hits:
+        at = int(t0 * SR)
+        dur = int(0.75 * SR)
+        for i in range(dur):
+            if at + i >= n:
+                break
+            u = i / SR
+            env = min(1.0, i / (0.002 * SR)) * math.exp(-u * 6.2)
+            x[at + i] += vel * env * (math.sin(2 * math.pi * f * u)
+                                      + 0.32 * math.sin(2 * math.pi * f * 2.42 * u) * math.exp(-u * 10.0))
+    return normalize(x, 0.44)
+
+
 save("rain", rain())
 save("rain_light", rain_light())
 save("rain_roof", rain_roof())
@@ -264,4 +285,5 @@ save("music_box", music_box())
 save("camel_bell", camel_bell())
 save("tea_pour", tea_pour())
 save("chime_soft", chime_soft())
+save("wind_chime", wind_chime())
 print("ok", OUT)

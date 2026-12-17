@@ -31,7 +31,7 @@ const DEFAULTS = {
   notesDir: '',       // the coffee-table notes; '' = Documents\旅行的大肥鱼\茶几纸条 (the installer writes the real one)
   tripMinutes: 0,     // tests only: a trip lasts this many minutes (0 = 8 to 20 hours)
   pairCode: '',
-  chatSessions: ['^onebot-private-'],
+  chatSessions: ['^onebot-private-', '^family-'],
   ignoreSessions: ['^onebot-group-'],
 }
 
@@ -60,6 +60,7 @@ export function apply(ctx, config = {}) {
     dataDir: options.dataDir || path.join(process.env.APPDATA || os.homedir(), '旅行的大肥鱼'),
     notesDir: options.notesDir || path.join(os.homedir(), 'Documents', '旅行的大肥鱼', '茶几纸条'),
     places,
+    specialDays: options.specialDays || {},
     tripMinutes: Number(options.tripMinutes) || 0,
     logger,
     onChange: (data) => server?.broadcast({ t: 'home', data }),

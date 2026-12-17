@@ -14,9 +14,71 @@ static func date() -> Dictionary:
 	return Time.get_date_dict_from_system()
 
 
+const SOLAR_FESTIVALS := {
+	"01-01": {"name": "元旦", "kind": "newyear", "food": "红枣暖甜茶"},
+	"01-02": {"name": "元旦假期", "kind": "newyear", "food": "红枣暖甜茶"},
+	"01-03": {"name": "元旦假期", "kind": "newyear", "food": "红枣暖甜茶"},
+	"11-09": {"name": "小家纪念日", "kind": "anniversary", "food": "桂花小茶点"},
+	"12-21": {"name": "冬至", "kind": "dongzhi", "food": "桂花甜汤圆"},
+	"12-22": {"name": "冬至", "kind": "dongzhi", "food": "桂花甜汤圆"},
+	"12-24": {"name": "岁末暖夜", "kind": "winter_warm", "food": "肉桂热苹果茶"},
+	"12-25": {"name": "冬日暖灯节", "kind": "winter_warm", "food": "肉桂热苹果茶"},
+	"12-31": {"name": "跨年夜", "kind": "newyear", "food": "守岁热果茶"},
+}
+
+const LUNAR_FESTIVALS := {
+	"2026-01-26": {"name": "腊八节", "kind": "laba", "food": "热乎乎的腊八粥"},
+	"2026-02-10": {"name": "小年", "kind": "xiaonian", "food": "热腾腾的小年水饺"},
+	"2026-02-11": {"name": "小年", "kind": "xiaonian", "food": "热腾腾的小年水饺"},
+	"2026-02-16": {"name": "除夕", "kind": "chuxi", "food": "热腾腾的年夜饺子"},
+	"2026-02-17": {"name": "春节", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2026-02-18": {"name": "大年初二", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2026-02-19": {"name": "大年初三", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2026-02-20": {"name": "大年初四", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2026-02-21": {"name": "大年初五", "kind": "spring_festival", "food": "金元宝水饺"},
+	"2026-03-03": {"name": "元宵节", "kind": "yuanxiao", "food": "黑芝麻甜汤圆"},
+	"2026-06-19": {"name": "端午节", "kind": "duanwu", "food": "清香竹叶粽"},
+	"2026-09-25": {"name": "中秋节", "kind": "zhongqiu", "food": "小月饼与桂花茶"},
+	"2027-01-15": {"name": "腊八节", "kind": "laba", "food": "热乎乎的腊八粥"},
+	"2027-01-30": {"name": "小年", "kind": "xiaonian", "food": "热腾腾的小年水饺"},
+	"2027-01-31": {"name": "小年", "kind": "xiaonian", "food": "热腾腾的小年水饺"},
+	"2027-02-05": {"name": "除夕", "kind": "chuxi", "food": "热腾腾的年夜饺子"},
+	"2027-02-06": {"name": "春节", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2027-02-07": {"name": "大年初二", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2027-02-08": {"name": "大年初三", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2027-02-09": {"name": "大年初四", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2027-02-10": {"name": "大年初五", "kind": "spring_festival", "food": "金元宝水饺"},
+	"2027-02-20": {"name": "元宵节", "kind": "yuanxiao", "food": "黑芝麻甜汤圆"},
+	"2027-06-09": {"name": "端午节", "kind": "duanwu", "food": "清香竹叶粽"},
+	"2027-09-15": {"name": "中秋节", "kind": "zhongqiu", "food": "小月饼与桂花茶"},
+	"2028-01-04": {"name": "腊八节", "kind": "laba", "food": "热乎乎的腊八粥"},
+	"2028-01-19": {"name": "小年", "kind": "xiaonian", "food": "热腾腾的小年水饺"},
+	"2028-01-20": {"name": "小年", "kind": "xiaonian", "food": "热腾腾的小年水饺"},
+	"2028-01-25": {"name": "除夕", "kind": "chuxi", "food": "热腾腾的年夜饺子"},
+	"2028-01-26": {"name": "春节", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2028-01-27": {"name": "大年初二", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2028-01-28": {"name": "大年初三", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2028-01-29": {"name": "大年初四", "kind": "spring_festival", "food": "热腾腾的新春水饺"},
+	"2028-01-30": {"name": "大年初五", "kind": "spring_festival", "food": "金元宝水饺"},
+	"2028-02-09": {"name": "元宵节", "kind": "yuanxiao", "food": "黑芝麻甜汤圆"},
+	"2028-05-28": {"name": "端午节", "kind": "duanwu", "food": "清香竹叶粽"},
+	"2028-10-03": {"name": "中秋节", "kind": "zhongqiu", "food": "小月饼与桂花茶"},
+}
+
+
 static func date_key() -> String:
 	var d := date()
 	return "%04d-%02d-%02d" % [d["year"], d["month"], d["day"]]
+
+
+static func festival() -> Dictionary:
+	var full := date_key()
+	if LUNAR_FESTIVALS.has(full):
+		return LUNAR_FESTIVALS[full]
+	var mmdd := full.substr(5)
+	if SOLAR_FESTIVALS.has(mmdd):
+		return SOLAR_FESTIVALS[mmdd]
+	return {}
 
 
 static func season() -> String:

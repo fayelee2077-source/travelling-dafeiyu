@@ -199,3 +199,62 @@ test('recipient, road scenic note, pre-halfway photo, and new place aliases work
   await t.little_home_postcard.execute({ text: '改寄给姐姐啦', to: '姐姐' })
   assert.deepEqual(sent.at(-1), { t: 'cmd', op: 'postcard', text: '改寄给姐姐啦', to: '姐姐' })
 })
+
+test('v0.3.6: little_home_note recipient, little_home_pack, and inline travel/stroll pack work end-to-end', async () => {
+  const sent = []
+  const packedWorld = {
+    ...WORLD,
+    inside: true,
+    pack: [
+      { id: 'satchel', name: '蓝灰小挎包', short: '小挎包', effect: '远行多带回 1 件纪念品，公园散步多捡 1 样当季小拾物' },
+      { id: 'flask', name: '暖橙保温壶', short: '保温壶', effect: '旅途随时喝上热水，回家歇脚时间减半' },
+    ],
+    wardrobe_unlocks: [
+      { id: 'snow_boots', name: '蓝灰围巾与雪地靴', unlocked: true, placeName: '北海道·小樽运河' },
+      { id: 'sea_hat', name: '海风暖橙飘带草帽', unlocked: false, placeName: '厦门/青岛/花鸟岛' },
+    ],
+  }
+  const t = Object.fromEntries(createTools(async (m) => {
+    sent.push(m)
+    if (m.op === 'pack' && m.items === '乱七八糟') return { ok: false, why: 'unknown_pack_item', world: packedWorld }
+    if (m.op === 'travel') {
+      return {
+        ok: true, why: '',
+        world: {
+          ...WORLD,
+          away: {
+            place: m.place, name: '杭州·西湖', left: 1764000000, back: 1764030000,
+            postcard: false, wrote: Boolean(m.message),
+            gear: ['蓝灰小挎包', '晴雨小折伞'], auto_dressed: '雨衣',
+          },
+        },
+      }
+    }
+    return { ok: true, why: '', world: packedWorld }
+  }).map((tool) => [tool.name, defineToolLocal(tool)]))
+
+  // 1) Describe surfaces packed items & unlocked wardrobe accessories
+  const lookTxt = describe(packedWorld)
+  assert.match(lookTxt, /衣柜里解锁的旅途小配饰（1\/2）：蓝灰围巾与雪地靴（去过北海道·小樽运河解锁）/)
+  assert.match(lookTxt, /门口玄关的小行囊篮里已经备好了：蓝灰小挎包.*暖橙保温壶/)
+
+  // 2) little_home_note with optional recipient `to`
+  const noteToSis = await t.little_home_note.execute({ text: ' 桌上有草莓 ', to: '给姐姐' })
+  assert.deepEqual(sent.at(-1), { t: 'cmd', op: 'note', text: '桌上有草莓', to: '姐姐' })
+  assert.match(noteToSis.text, /给姐姐的纸条写好了.*同步到你和姐姐的私聊里/)
+
+  // 3) little_home_pack pack / invalid / clear
+  const packOk = await t.little_home_pack.execute({ items: '小挎包、保温壶' })
+  assert.deepEqual(sent.at(-1), { t: 'cmd', op: 'pack', action: 'pack', items: '小挎包、保温壶' })
+  assert.match(packOk.text, /装进了门口玄关的小行囊篮里/)
+  const packBad = await t.little_home_pack.execute({ items: '乱七八糟' })
+  assert.match(packBad.text, /小行囊里只有这四样随身装备可选/)
+  const packClear = await t.little_home_pack.execute({ action: '清空' })
+  assert.deepEqual(sent.at(-1), { t: 'cmd', op: 'pack', action: 'clear' })
+  assert.match(packClear.text, /拿出来放回原位了/)
+
+  // 4) Inline pack on little_home_travel
+  const goWithGear = await t.little_home_travel.execute({ place: '西湖', pack: '小挎包、小折伞' })
+  assert.deepEqual(sent.at(-1), { t: 'cmd', op: 'travel', place: 'hangzhou', message: '', pack: ['satchel', 'umbrella'] })
+  assert.match(goWithGear.text, /换上了应季的雨衣.*背上了小行囊（蓝灰小挎包、晴雨小折伞）/)
+})

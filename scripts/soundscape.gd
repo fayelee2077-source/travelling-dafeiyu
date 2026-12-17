@@ -9,7 +9,7 @@ const LOOPS := {"rain": -10.0, "rain_light": -9.0, "rain_roof": -10.0, "wind": -
 const RAINS := ["rain", "rain_light", "rain_roof"]
 const SPELL := [45.0, 120.0]         # seconds one rain mix lasts
 const LULL := 0.25                   # chance a spell is a near-quiet lull
-const SFX_NAMES := ["music_box", "camel_bell", "tea_pour", "chime_soft"]
+const SFX_NAMES := ["music_box", "camel_bell", "tea_pour", "chime_soft", "wind_chime"]
 
 var world: World
 var companion: Companion

@@ -54,7 +54,7 @@ function hasReplyText(message) {
 
 export class Reducer {
   constructor(options = {}) {
-    this.chat = compile(options.chatSessions ?? ['^onebot-private-'])
+    this.chat = compile(options.chatSessions ?? ['^onebot-private-', '^family-'])
     this.ignore = compile(options.ignoreSessions ?? ['^onebot-group-'])
     this.now = options.now ?? (() => Date.now())
     this.sessions = new Map()
@@ -85,10 +85,14 @@ export class Reducer {
 
   /** Returns the list of messages to send to the frame for this event. */
   handle(session, event) {
-    if (!event || typeof event.type !== 'string' || isSubagent(session)) return []
+    if (!event || typeof event.type !== 'string') return []
     const id = sessionIdOf(session)
+    const kind = this.kindOf(id)
+    if (kind === 'ignore') return []
+    // Dedicated chat channels (e.g. family-group-home-v1 / family-private-mama-v1) hide from the sidebar
+    // using origin='subagent', yet still represent real family chats where she picks up her phone at home.
+    if (isSubagent(session) && kind !== 'chat') return []
     const r = this.#record(id)
-    if (r.kind === 'ignore') return []
     const out = []
 
     switch (event.type) {
