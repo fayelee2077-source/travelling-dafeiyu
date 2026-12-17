@@ -1,6 +1,6 @@
 // dsh-living-dock: shows what the DSH companion is doing in her little home (《旅行的大肥鱼》: a page in DSH, a
-// browser page or a window), keeps the little home's record and rules (lib/home.js, supplement 4 amendment 2),
-// and gives her her own tools for the little home (supplement 4), which she decides whether to use.
+// browser page or a window), keeps the little home's record and rules (lib/home.js),
+// and gives her her own tools for the little home, which she decides whether to use.
 // It never changes sessions, settings or memory, never sends chat text off this computer, and never calls
 // the model or puts anything into a session by itself. `tools: false` turns it back to read-only.
 import { Reducer } from './lib/reducer.js'
@@ -29,10 +29,9 @@ const DEFAULTS = {
   webDir: '',         // its files (the Godot web export); '' = web\ next to this file
   dataDir: '',        // the little home's record; '' = %APPDATA%\旅行的大肥鱼
   notesDir: '',       // the coffee-table notes; '' = Documents\旅行的大肥鱼\茶几纸条 (the installer writes the real one)
-  worldKeepsakesDir: '', // one-way read-only keepsake cards from Little World; '' = <dataDir>\world_keepsakes
   tripMinutes: 0,     // tests only: a trip lasts this many minutes (0 = 8 to 20 hours)
   pairCode: '',
-  chatSessions: ['^onebot-private-', '^family-'],
+  chatSessions: ['^onebot-private-'],
   ignoreSessions: ['^onebot-group-'],
 }
 
@@ -57,11 +56,9 @@ export function apply(ctx, config = {}) {
   const places = readPlaces(logger)
   const reducer = new Reducer(options)
   let server = null
-  const resolvedDataDir = options.dataDir || path.join(process.env.APPDATA || os.homedir(), '旅行的大肥鱼')
   const home = new Home({
-    dataDir: resolvedDataDir,
+    dataDir: options.dataDir || path.join(process.env.APPDATA || os.homedir(), '旅行的大肥鱼'),
     notesDir: options.notesDir || path.join(os.homedir(), 'Documents', '旅行的大肥鱼', '茶几纸条'),
-    worldKeepsakesDir: options.worldKeepsakesDir,
     places,
     specialDays: options.specialDays || {},
     tripMinutes: Number(options.tripMinutes) || 0,

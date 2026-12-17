@@ -1,4 +1,4 @@
-// The companion's own tools for the little home (supplement 4): she decides whether to use them. They only
+// The companion's own tools for the little home: she decides whether to use them. They only
 // act on the little home (its record kept by this plugin, lib/home.js; the window or web page shows it); no
 // QQ, no network, no other files, and the plugin never calls them by itself. Results are plain facts in
 // Chinese, worded here from the home's report.
@@ -151,11 +151,6 @@ export function describe(w, full = true) {
   if (!w.away && w.stove_warm?.dish) {
     lines.push(`厨房灶台上还留着余温（刚做好的${w.stove_warm.dish}温在锅里，锅沿还暖乎乎的）。`)
   }
-  if (w.world_keepsakes?.length) {
-    const latest = w.world_keepsakes[0]
-    const totalWk = w.world_keepsakes_count ?? w.world_keepsakes.length
-    lines.push(`书桌的「远方信匣」里收着 ${totalWk} 张你从小世界寄回来的字卡（最近一张：${latest.date}·${latest.place}「${latest.title}」）。`)
-  }
   if (w.gifts?.length) {
     lines.push(`送出过的心意：${w.gifts.join('、')}。`)
   }
@@ -287,12 +282,11 @@ export function createTools(request, attach = async () => undefined, places = {}
     },
     {
       name: 'little_home_journal',
-      description: '翻看你在《旅行的大肥鱼》里的《旅途手账》与书桌「远方信匣」回忆：按时间回顾每一趟远行和公园散步的详情与家人回信，也能翻看你从小世界寄回小家的留念字卡。可按同行人、季节、地点或来源（source: trips / world / all）筛选。只看不动。',
+      description: '翻看你在《旅行的大肥鱼》里的《旅途手账》回忆时间轴：按时间回顾每一趟远行和公园散步的日期、季节天气、和谁同行、背了什么小行囊、明信片写了什么话、带回了什么纪念品或小拾物、以及家人的回信。可按同行人（如 妈妈、姐姐、独自）、季节（春/夏/秋/冬）或地点筛选。只看不动。',
       parameters: {
         companion: { type: 'string', description: '按同行人筛选（可选，例如 妈妈、姐姐、独自；不填看全部）' },
         season: { type: 'string', description: '按季节筛选（可选：春 / 夏 / 秋 / 冬）' },
-        place: { type: 'string', description: '按地点筛选（可选，例如 阿勒泰、洛阳、西湖、湖边）' },
-        source: { type: 'string', description: '看哪部分回忆：all（旅途手账+小世界字卡，默认）/ trips（仅旅途）/ world（仅小世界字卡）' },
+        place: { type: 'string', description: '按地点筛选（可选，例如 阿勒泰、洛阳、西湖）' },
         limit: { type: 'number', description: '最多翻看最近几条（默认 15，最多 60）' },
       },
       isConcurrencySafe: () => true,
@@ -300,9 +294,6 @@ export function createTools(request, attach = async () => undefined, places = {}
         const companion = String(args.companion ?? '').trim()
         const season = String(args.season ?? '').trim()
         const rawPlace = String(args.place ?? '').trim()
-        const rawSource = String(args.source ?? 'all').trim().toLowerCase()
-        const source = rawSource === 'world' || rawSource === '小世界' ? 'world'
-          : (rawSource === 'trips' || rawSource === '旅途' ? 'trips' : 'all')
         const resolvedPlace = rawPlace ? (placeNames[rawPlace] ?? rawPlace) : ''
         const limit = Number(args.limit) > 0 ? Math.min(Math.floor(Number(args.limit)), 60) : 15
         return run({
@@ -313,28 +304,12 @@ export function createTools(request, attach = async () => undefined, places = {}
           limit,
         }, (_w, reply) => {
           const j = reply.journal ?? {}
-          const wkAll = Array.isArray(j.world_keepsakes) ? j.world_keepsakes : []
-          const wkFiltered = rawPlace
-            ? wkAll.filter((c) => c.place.includes(rawPlace) || c.title.includes(rawPlace) || c.text.includes(rawPlace))
-            : wkAll
-          const wkCount = j.world_keepsakes_count ?? wkAll.length
-          const wkSummary = wkCount > 0 ? `，书桌「远方信匣」收着 ${wkCount} 张小世界字卡` : ''
-          const head = `《旅途手账》总览：累计远行 ${j.long_trips ?? 0} 趟、公园散步 ${j.strolls ?? 0} 次，已点亮 ${j.visited_count ?? 0}/${j.total_places ?? 0} 处远方${j.companions?.length ? `，曾和${j.companions.join('、')}结伴同行` : ''}${wkSummary}。`
-          const formatWk = (list) => list.map((c) => `- [${c.kindLabel}] ${c.date} · 小世界·${c.place}「${c.title}」：${c.text}`).join('\n')
-          if (source === 'world') {
-            if (!wkFiltered.length) {
-              return `${head}\n书桌的「远方信匣」里还没有${rawPlace ? '匹配该地点的' : ''}小世界字卡。`
-            }
-            return `${head}\n\n【书桌「远方信匣」· 小世界字卡】\n${formatWk(wkFiltered)}`
-          }
+          const head = `《旅途手账》总览：累计远行 ${j.long_trips ?? 0} 趟、公园散步 ${j.strolls ?? 0} 次，已点亮 ${j.visited_count ?? 0}/${j.total_places ?? 0} 处远方${j.companions?.length ? `，曾和${j.companions.join('、')}结伴同行` : ''}。`
           const entries = j.entries ?? []
           if (!entries.length) {
-            const wkTail = source === 'all' && wkFiltered.length
-              ? `\n\n【书桌「远方信匣」· 小世界字卡】\n${formatWk(wkFiltered.slice(0, 8))}`
-              : ''
             return (companion || season || rawPlace)
-              ? `${head}\n没有找到符合筛选条件的旅途手账记录。${wkTail}`
-              : `${head}\n手账本还是空白的，等第一次出门旅行或去公园散步后就会记下第一页。${wkTail}`
+              ? `${head}\n没有找到符合筛选条件的旅途手账记录。`
+              : `${head}\n手账本还是空白的，等第一次出门旅行或去公园散步后就会记下第一页。`
           }
           const rows = entries.map((e) => {
             const tags = [
@@ -359,10 +334,7 @@ export function createTools(request, attach = async () => undefined, places = {}
           const more = (j.matched ?? entries.length) > entries.length
             ? `\n（共匹配 ${j.matched} 条，这里展示了最近的 ${entries.length} 条）`
             : ''
-          const wkBlock = source === 'all' && !companion && !season && wkFiltered.length
-            ? `\n\n【书桌「远方信匣」· 小世界字卡（最近 ${Math.min(wkFiltered.length, 6)} 张）】\n${formatWk(wkFiltered.slice(0, 6))}`
-            : ''
-          return `${head}\n\n${rows.join('\n')}${more}${wkBlock}`
+          return `${head}\n\n${rows.join('\n')}${more}`
         })
       },
     },
@@ -611,10 +583,10 @@ export function createTools(request, attach = async () => undefined, places = {}
     },
     {
       name: 'little_home_note',
-      description: '在小家的茶几上留一张纸条给家里人（比如出门前说一声，也可以专门写给某位家人）。家里人在茶几纸条文件夹、小家网页以及「嘟嘟家聊」里都能看到（指定了收件人就只同步到那位家人的私聊，不填就同步到家庭群聊）。要先进入小家；写不写、写什么由你。',
+      description: '在小家的茶几上留一张纸条给家里人（比如出门前说一声，也可以专门写给某位家人）。家里人打开小家的茶几纸条文件夹就能看到。要先进入小家；写不写、写什么由你。',
       parameters: {
         text: { type: 'string', required: true, description: '纸条上写的话' },
-        to: { type: 'string', description: '专门写给哪位家人（可选，例如 妈妈、姐姐、爸爸、哥哥；不填就留给全家人看）' },
+        to: { type: 'string', description: '专门写给谁（可选，例如 妈妈、姐姐；不填就留在茶几上给大家看）' },
       },
       execute: (args) => {
         const text = words(args.text)
@@ -623,8 +595,8 @@ export function createTools(request, attach = async () => undefined, places = {}
         return run(
           { t: 'cmd', op: 'note', text, ...(to ? { to } : {}) },
           () => to
-            ? `给${to}的纸条写好了，放在茶几上（也会同步到你和${to}的私聊里）。`
-            : '纸条写好了，放在茶几上，家里人打开茶几纸条文件夹或家庭群都能看到。',
+            ? `给${to}的纸条写好了，端端正正放在茶几上。`
+            : '纸条写好了，放在茶几上，家里人打开茶几纸条文件夹就能看到。',
         )
       },
     },

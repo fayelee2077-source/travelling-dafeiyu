@@ -985,9 +985,7 @@ func _process(delta: float) -> void:
 		Settings.album_after = 0.0
 		var af := "*" if Settings.album_filter in ["", "*"] else ("" if Settings.album_filter == "home" else Settings.album_filter)
 		_album.open({}, af, Settings.album_place if Settings.album_place != "" else "*")
-		if Settings.album_world:
-			_album.set_world_mode(true)
-		elif Settings.album_journal:
+		if Settings.album_journal:
 			_album.set_journal_mode(true)
 		elif Settings.album_back:
 			_album.turn_card()
@@ -1186,11 +1184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				# a click on empty postcard wall / empty shelf opens the album, on the coffee table the magazines, on pack the pack panel
 				var hit := keepsakes.hit(world_p)
-				if hit == "world_box":
-					_sound.play_sfx("chime_soft")
-					_album.open()
-					_album.set_world_mode(true)
-				elif hit == "pack":
+				if hit == "pack":
 					_refresh_pack_panel()
 					_pack_panel.visible = true
 				elif hit == "wardrobe":

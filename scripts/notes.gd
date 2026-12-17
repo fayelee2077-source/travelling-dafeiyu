@@ -1,10 +1,10 @@
 class_name Notes
 extends Node
-## Notes on the coffee table (补充条款四·修订一): a folder anyone at home can drop .txt notes into, who left it
+## Notes on the coffee table: a folder anyone at home can drop .txt notes into, who left it
 ## first in the file name (妈妈_11月13日.txt). Only this folder is read, only its .txt files; files are never
 ## changed or deleted. She hears the ones she has not read when she uses her tools in the little home, and can
 ## leave one herself (大肥鱼_11月13日_0930.txt). What she has read is kept in the travel record.
-## Since 修订二 the plugin reads and writes the folder (dsh-plugin/lib/notes.js): when it keeps the record
+## The plugin reads and writes the folder (dsh-plugin/lib/notes.js): when it keeps the record
 ## (travel.remote) this window never touches the folder and only shows what the plugin says is on the table.
 
 signal changed                       # whether there is a note on the table changed

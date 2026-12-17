@@ -38,7 +38,7 @@ Copy-Item -LiteralPath (Join-Path $Plugin "index.js"), (Join-Path $Plugin "packa
     (Join-Path $Plugin "install.ps1"), (Join-Path $Plugin "安装插件.bat"), (Join-Path $Plugin "卸载插件.bat") -Destination (Join-Path $Out "DSH插件")
 Copy-Item -Path (Join-Path $Plugin "lib\*.js") -Destination (Join-Path $Out "DSH插件\lib")
 
-# the little home's web version (the page in DSH), inside the plugin (补充条款五·修订二)
+# the little home's web version (the page in DSH), inside the plugin
 $WebOut = Join-Path $Root "build\dafeiyu_web"
 if (Test-Path -LiteralPath $WebOut) { Remove-Item -LiteralPath $WebOut -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $WebOut | Out-Null

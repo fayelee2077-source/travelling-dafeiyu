@@ -129,13 +129,11 @@ func info() -> Dictionary:
 	return world.data.get("keepsakes", {})
 
 
-## Which keepsake area (wall, shelf, table, photo_wall, map_wall, pack, wardrobe, world_box) is at a world point, or "".
+## Which keepsake area (wall, shelf, table, photo_wall, map_wall, pack, wardrobe) is at a world point, or "".
 func hit(p: Vector2) -> String:
-	for k in ["world_box", "pack", "wall", "shelf", "table", "photo_wall", "map_wall", "wardrobe"]:
+	for k in ["pack", "wall", "shelf", "table", "photo_wall", "map_wall", "wardrobe"]:
 		var a: Array = info().get(k + "_rect", [])
 		if a.size() == 4 and Rect2(a[0], a[1], a[2], a[3]).has_point(p):
-			if k == "world_box" and travel.world_keepsakes().is_empty():
-				continue
 			if k == "map_wall" and travel.completed_long_trips() < 20:
 				continue
 			if k == "photo_wall" and travel.pinned_photo_trips().is_empty():
@@ -324,10 +322,6 @@ func _draw() -> void:
 
 	# 0d) Destination-unlocked travel accessories displayed on/by the bedroom wardrobe
 	_draw_wardrobe_accessories(k)
-
-	# 0d2) Study-desk wooden letterbox ("远方信匣") when Little World keepsake cards have arrived
-	if not travel.world_keepsakes().is_empty():
-		_draw_world_letterbox(k)
 
 	# 0e) Year-end winter & traditional festival atmosphere + indoor living micro-details
 	_draw_festival_and_life(k, gplace)
@@ -648,29 +642,6 @@ func _draw_wardrobe_accessories(k: Dictionary) -> void:
 			draw_rect(Rect2(bp + Vector2(-1.5, -2.6), Vector2(3.0, 3.4)), Color(0.38, 0.49, 0.62))
 			draw_rect(Rect2(bp + Vector2(-1.7, -3.3), Vector2(3.4, 1.2)), Color(0.97, 0.96, 0.93))
 			draw_line(bp + Vector2(-1.5, 0.9), bp + Vector2(1.7, 0.9), Color(0.92, 0.55, 0.25), 0.8)
-
-
-func _draw_world_letterbox(k: Dictionary) -> void:
-	var ba: Array = k.get("world_box_at", [418, 399])
-	if ba.size() < 2:
-		return
-	var at := Vector2(float(ba[0]), float(ba[1]))
-	var cnt := mini(travel.world_keepsakes().size(), 3)
-	# Warm cedarwood letterbox shadow & base on the study desk
-	draw_circle(at + Vector2(0, 1.8), 6.2, Color(0.18, 0.12, 0.08, 0.24))
-	draw_rect(Rect2(at + Vector2(-6.2, -1.6), Vector2(12.4, 5.2)), Color(0.58, 0.39, 0.23))
-	draw_rect(Rect2(at + Vector2(-5.6, -2.6), Vector2(11.2, 2.0)), Color(0.46, 0.30, 0.18))
-	# Cream index cards peeking out of the box slot (1..3 stacked edges)
-	for i in cnt:
-		var off_x := (i - (cnt - 1) * 0.5) * 2.2
-		var card_pos := at + Vector2(off_x - 2.6, -4.5 + i * 0.35)
-		draw_rect(Rect2(card_pos, Vector2(5.2, 3.4)), Color(0.99, 0.97, 0.91))
-		draw_line(card_pos + Vector2(0.8, 1.1), card_pos + Vector2(4.2, 1.1), Color(0.42, 0.50, 0.62, 0.65), 0.55)
-	# Front wood lip + warm brass clasp + tiny coral wax seal
-	draw_rect(Rect2(at + Vector2(-6.2, -0.8), Vector2(12.4, 4.2)), Color(0.68, 0.47, 0.28))
-	draw_line(at + Vector2(-6.2, -0.8), at + Vector2(6.2, -0.8), Color(0.84, 0.64, 0.40), 0.75)
-	draw_rect(Rect2(at + Vector2(-1.3, 0.2), Vector2(2.6, 1.8)), Color(0.94, 0.76, 0.36))
-	draw_circle(at + Vector2(3.6, -2.8), 0.95, Color(0.86, 0.34, 0.30))
 
 
 func _draw_festival_and_life(k: Dictionary, gplace: String) -> void:
@@ -1035,15 +1006,7 @@ func _rebuild() -> void:
 		var prect := Rect2(float(prect_arr[0]), float(prect_arr[1]), float(prect_arr[2]), float(prect_arr[3]))
 		_labels.append([prect, _pack_caption()])
 
-	# 4b2) Study-desk Little World keepsake letterbox + lingering stove warmth hover labels
-	var wcards := travel.world_keepsakes()
-	if not wcards.is_empty():
-		var wba: Array = k.get("world_box_rect", [409, 391, 18, 15])
-		if wba.size() == 4:
-			var latest_card: Dictionary = wcards[0]
-			var wbrect := Rect2(float(wba[0]), float(wba[1]), float(wba[2]), float(wba[3]))
-			_labels.append([wbrect, "书桌「远方信匣」（收着 %d 张小世界字卡 · 最新：%s「%s」）· 点开翻看" % [
-				wcards.size(), str(latest_card.get("place", "小世界")), str(latest_card.get("title", ""))]])
+	# 4b2) Lingering kitchen stove warmth hover label
 	var swarm := travel.active_stove_warm()
 	if not swarm.is_empty():
 		_labels.append([Rect2(STOVE_AT - Vector2(6.0, 6.0), Vector2(12.0, 10.0)),

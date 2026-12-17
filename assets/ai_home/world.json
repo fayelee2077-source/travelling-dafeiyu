@@ -747,9 +747,7 @@
     "wardrobe_hat_at": [148, 349],
     "wardrobe_rain_at": [145, 384],
     "wardrobe_wind_at": [153, 384],
-    "wardrobe_boots_at": [148, 417],
-    "world_box_at": [418, 399],
-    "world_box_rect": [409, 391, 18, 15]
+    "wardrobe_boots_at": [148, 417]
   },
   "routine": [
     [

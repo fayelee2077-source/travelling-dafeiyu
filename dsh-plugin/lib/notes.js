@@ -1,9 +1,9 @@
-// Notes on the coffee table (补充条款四·修订一、修订二): a folder anyone at home can drop .txt notes into, who left
+// Notes on the coffee table: a folder anyone at home can drop .txt notes into, who left
 // it first in the file name (妈妈_11月13日.txt). The plugin reads only this folder and only its .txt files, never
 // changes or deletes them; she hears the ones she has not read when she uses her tools in the little home, and
-// can leave one herself (大肥鱼_11月13日_0930.txt, optionally prefixed with "[给姐姐] " when addressed to one family
-// member). What she has read is kept in the home record.
-// Postcard replies left from the family web page start with "[回信 #N ...]" and are linked back to trip #N.
+// can leave one herself (大肥鱼_11月13日_0930.txt, optionally prefixed with "[给姐姐] " when addressed to someone).
+// What she has read is kept in the home record.
+// Postcard replies start with "[回信 #N ...]" and are linked back to trip #N.
 import fs from 'node:fs'
 import path from 'node:path'
 

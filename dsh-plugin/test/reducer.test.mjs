@@ -57,16 +57,16 @@ test('waiting outranks chatting outranks working', () => {
   assert.equal(reducer.current().state, 'waiting')
 })
 
-test('subagents are ignored unless matched as a family chat session', () => {
-  const { reducer } = setup()
+test('subagents are ignored unless matched as a configured chat session', () => {
+  const reducer = new Reducer({ chatSessions: ['^onebot-private-', '^custom-chat-'] })
   assert.deepEqual(reducer.handle({ header: { id: 's', origin: 'subagent' } }, ev('turn/start')), [])
   assert.equal(reducer.current().state, 'idle')
 
-  const fam = { header: { id: 'family-dm-dudu-mama-1', origin: 'subagent' } }
+  const ch = { header: { id: 'custom-chat-1', origin: 'subagent' } }
   const out = [
-    ...reducer.handle(fam, ev('turn/start')),
-    ...reducer.handle(fam, ev('user/message', { content: [{ type: 'text', text: 'SECRET-FAMILY-MSG' }] })),
-    ...reducer.handle(fam, ev('assistant/message', { message: { content: [{ type: 'text', text: 'SECRET-REPLY' }] } })),
+    ...reducer.handle(ch, ev('turn/start')),
+    ...reducer.handle(ch, ev('user/message', { content: [{ type: 'text', text: 'SECRET-CHAT-MSG' }] })),
+    ...reducer.handle(ch, ev('assistant/message', { message: { content: [{ type: 'text', text: 'SECRET-REPLY' }] } })),
   ]
   assert.equal(reducer.current().state, 'chatting')
   assert.ok(!JSON.stringify(out).includes('SECRET'))

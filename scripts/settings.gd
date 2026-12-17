@@ -56,7 +56,6 @@ var travel_seed := ""           # tests: start with these trips done, e.g. "hang
 var album_after := 0.0          # tests: open the travel album after this many seconds
 var album_back := false         # tests: and turn its postcard over
 var album_journal := false      # tests: open the album directly in 《旅途手账》 timeline view
-var album_world := false        # tests: open the album directly in 「✦ 远方字卡」 Little World view
 var album_filter := ""          # tests: filter album by recipient ("*" = all, "" = kept, or name)
 var album_place := ""           # tests: filter album by place id (e.g. "xuexiang" or "park")
 var test_souvenir := ""         # tests: trigger a souvenir interaction after 0.8s (e.g. "hangzhou,xiamen")
@@ -65,7 +64,6 @@ var test_magazine := ""         # tests: a travel magazine on the coffee table (
 var test_pack := ""             # tests: hallway pack items at start, e.g. "satchel,lantern" (not saved)
 var inside := ""                # tests: "on" / "off" = she is / is not in the little home (not saved)
 var notes_dir := ""             # tests: another coffee-table notes folder ("" = 文档\旅行的大肥鱼\茶几纸条)
-var world_keepsakes_dir := ""   # tests: custom world_keepsakes folder ("" = %APPDATA%\旅行的大肥鱼\world_keepsakes when saving)
 var hover_at := Vector2(-1, -1) # tests: act as if the mouse were on this world point (screenshots of the labels)
 var bundled_font := false       # tests: use the web version's own Chinese font on the desktop too
 
@@ -150,7 +148,6 @@ func _init() -> void:
 			"album-after": album_after = val.to_float()
 			"album-back": album_back = true
 			"album-journal": album_journal = true
-			"album-world": album_world = true
 			"album-filter": album_filter = val
 			"album-place": album_place = val
 			"use-souvenir": test_souvenir = val
@@ -159,7 +156,6 @@ func _init() -> void:
 			"test-pack": test_pack = val
 			"inside": inside = val
 			"notes-dir": notes_dir = val
-			"world-keepsakes-dir": world_keepsakes_dir = val
 			"bundled-font": bundled_font = true
 			"hover":
 				var hxy := val.split(",")

@@ -241,7 +241,7 @@ test('v0.3.6: little_home_note recipient, little_home_pack, and inline travel/st
   // 2) little_home_note with optional recipient `to`
   const noteToSis = await t.little_home_note.execute({ text: ' 桌上有草莓 ', to: '给姐姐' })
   assert.deepEqual(sent.at(-1), { t: 'cmd', op: 'note', text: '桌上有草莓', to: '姐姐' })
-  assert.match(noteToSis.text, /给姐姐的纸条写好了.*同步到你和姐姐的私聊里/)
+  assert.match(noteToSis.text, /给姐姐的纸条写好了，端端正正放在茶几上/)
 
   // 3) little_home_pack pack / invalid / clear
   const packOk = await t.little_home_pack.execute({ items: '小挎包、保温壶' })

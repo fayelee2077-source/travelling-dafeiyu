@@ -1,5 +1,5 @@
-// The little home's record and rules, kept by the plugin (补充条款四·修订二): whether she is in, her trips and
-// short park strolls (with optional family companion), postcards (with family replies), souvenirs (merged with counts
+// The little home's record and rules, kept by the plugin: whether she is in, her trips and
+// short park strolls (with optional companion), postcards (with replies), souvenirs (merged with counts
 // and cabinet slot memory after gifting), pinned favorite travel photos, her own travel wishlist, homecoming rest
 // cooldown, weather-aware trip rules, 10/20-trip milestones, small park finds in her drawer, deterministic daily
 // weather, gifts given to family/friends, the magazine on the table, what she chose to do, and coffee-table notes.
@@ -7,7 +7,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Notes, dayText } from './notes.js'
-import { WorldKeepsakes } from './world_keepsakes.js'
 
 const HOURS = [8, 20]
 const SHORT_HOURS = [1.5, 2.5]
@@ -643,7 +642,7 @@ export function tripWeather(placeId, season, rand = 0, homeWeather = '') {
 }
 
 export class Home {
-  constructor({ dataDir, notesDir = '', worldKeepsakesDir = '', places = {}, specialDays = {}, tripMinutes = 0, logger = console, onChange = () => {},
+  constructor({ dataDir, notesDir = '', places = {}, specialDays = {}, tripMinutes = 0, logger = console, onChange = () => {},
     now = () => Date.now() / 1000, random = Math.random }) {
     this.file = path.join(dataDir, FILE)
     this.places = places
@@ -671,11 +670,6 @@ export class Home {
     this.notes = new Notes(notesDir, this)
     this.notes.syncReplies()
     this.notesSeen = JSON.stringify(this.notes.state())
-    const wkDir = worldKeepsakesDir === false
-      ? ''
-      : (worldKeepsakesDir || (dataDir ? path.join(dataDir, 'world_keepsakes') : ''))
-    this.worldKeepsakes = new WorldKeepsakes(wkDir)
-    this.worldKeepsakesSeen = this.worldKeepsakes.fingerprint()
   }
 
   get fresh() { return !this.data.seeded }
@@ -743,19 +737,13 @@ export class Home {
     }
     const view = this.view()
     this.notesSeen = JSON.stringify(view.notes)
-    this.worldKeepsakesSeen = this.worldKeepsakes.fingerprint()
     this.onChange(view)
   }
 
   view() {
     this.todayWeatherInfo()
     const { notes_read, activities, wall_slots, ...rest } = this.data
-    return {
-      ...rest,
-      notes: this.notes.state(),
-      world_keepsakes: this.worldKeepsakes.list(60),
-      world_keepsakes_count: this.worldKeepsakes.count(),
-    }
+    return { ...rest, notes: this.notes.state() }
   }
 
   tick() {
@@ -790,10 +778,8 @@ export class Home {
     this.ticks = (this.ticks ?? 0) + 1
     if (this.ticks % 5 === 0 && this.notes.syncReplies()) changed = true
     const notes = this.ticks % 5 === 0 ? JSON.stringify(this.notes.state()) : this.notesSeen
-    const wkFp = this.ticks % 5 === 0 ? this.worldKeepsakes.fingerprint() : this.worldKeepsakesSeen
-    if (notes !== this.notesSeen || wkFp !== this.worldKeepsakesSeen) {
+    if (notes !== this.notesSeen) {
       this.notesSeen = notes
-      this.worldKeepsakesSeen = wkFp
       if (!changed) this.onChange(this.view())
     }
     if (changed) this.changed()
@@ -1160,8 +1146,6 @@ export class Home {
         until: d.stoveWarm.until,
         minutes_left: Math.max(1, Math.ceil((d.stoveWarm.until - now) / 60)),
       } : null,
-      world_keepsakes: this.worldKeepsakes.list(60),
-      world_keepsakes_count: this.worldKeepsakes.count(),
       away: null, magazine: null, doing: null, activities: this.#allActivities(),
       outfit: OUTFITS[d.outfit] ?? OUTFITS.maid, outfits: Object.values(OUTFITS),
       pack: (d.pack ?? []).map((id) => PACK_ITEMS[id]).filter(Boolean).map((it) => ({
@@ -1642,8 +1626,6 @@ export class Home {
       companions,
       matched: filtered.length,
       entries,
-      world_keepsakes_count: this.worldKeepsakes.count(),
-      world_keepsakes: this.worldKeepsakes.list(maxItems),
     }
   }
 }
